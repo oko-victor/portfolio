@@ -14,8 +14,15 @@ export async function generateMetadata(): Promise<Metadata> {
   const title = settings.site_title || "Oko Victor Portfolio";
   const description =
     settings.tagline || "Aspiring backend developer learning Python and Go.";
+  const configuredSiteUrl = process.env.NEXT_PUBLIC_SITE_URL?.trim();
+  const deploymentHost = process.env.VERCEL_URL?.trim();
+  const metadataBase = new URL(
+    configuredSiteUrl ||
+      (deploymentHost ? `https://${deploymentHost}` : "http://localhost:3000")
+  );
 
   return {
+    metadataBase,
     title,
     description,
     openGraph: {

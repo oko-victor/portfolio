@@ -56,16 +56,16 @@ export default function SettingsManager({
 
     try {
       const supabase = createClient();
-      const { error } = await supabase.from("site_settings").upsert(
+      const { data, error } = await supabase.from("site_settings").upsert(
         {
           id: 1,
           ...normalized,
           updated_at: new Date().toISOString(),
         },
         { onConflict: "id" }
-      );
+      ).select("id").maybeSingle();
 
-      if (error) {
+      if (error || !data) {
         setMessage("Could not save settings. Apply the portfolio settings migration and check its RLS policies.");
         return;
       }

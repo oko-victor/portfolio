@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
 
@@ -28,46 +28,60 @@ export default function ProjectManager() {
   const [form, setForm] = useState(emptyForm);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
   const [saving, setSaving] = useState(false);
   const [notice, setNotice] = useState("");
 
   const [supabase] = useState(createClient);
 
-  async function loadProjects() {
+  const loadProjects = useCallback(async () => {
     setLoading(true);
+    setLoadError(false);
 
-    const { data, error } = await supabase
-      .from("projects")
-      .select("*")
-      .order("created_at", { ascending: false });
-
-    if (error) {
-      setNotice("Could not load projects. Check the projects table and its RLS policies.");
-    } else {
-      setProjects((data ?? []) as Project[]);
-    }
-
-    setLoading(false);
-  }
-
-  useEffect(() => {
-    let cancelled = false;
-
-    async function fetchProjects() {
+    try {
       const { data, error } = await supabase
         .from("projects")
         .select("*")
         .order("created_at", { ascending: false });
 
-      if (cancelled) return;
-
       if (error) {
-        setNotice("Could not load projects: " + error.message);
+        setLoadError(true);
+        setNotice("Could not load projects. Check the projects table and its RLS policies.");
       } else {
         setProjects((data ?? []) as Project[]);
       }
-
+    } catch {
+      setLoadError(true);
+      setNotice("Could not load projects. Please check your connection and try again.");
+    } finally {
       setLoading(false);
+    }
+  }, [supabase]);
+
+  useEffect(() => {
+    let cancelled = false;
+
+    async function fetchProjects() {
+      try {
+        const { data, error } = await supabase
+          .from("projects")
+          .select("*")
+          .order("created_at", { ascending: false });
+
+        if (cancelled) return;
+        if (error) {
+          setLoadError(true);
+          setNotice("Could not load projects. Check the projects table and its RLS policies.");
+        } else {
+          setProjects((data ?? []) as Project[]);
+        }
+      } catch {
+        if (cancelled) return;
+        setLoadError(true);
+        setNotice("Could not load projects. Please check your connection and try again.");
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
     }
 
     void fetchProjects();
@@ -147,16 +161,25 @@ export default function ProjectManager() {
     setSaving(true);
     try {
       const result = editingId
-        ? await supabase.from("projects").update(projectData).eq("id", editingId)
-        : await supabase.from("projects").insert(projectData);
+        ? await supabase
+            .from("projects")
+            .update(projectData)
+            .eq("id", editingId)
+            .select("id")
+            .maybeSingle()
+        : await supabase
+            .from("projects")
+            .insert(projectData)
+            .select("id")
+            .maybeSingle();
 
-      if (result.error) {
+      if (result.error || !result.data) {
         setNotice("Could not save the project. Check the projects table and its RLS policies.");
       } else {
         const successMessage = editingId ? "Project updated successfully!" : "Project added successfully!";
         resetForm();
-        setNotice(successMessage);
         await loadProjects();
+        setNotice(successMessage);
       }
     } catch {
       setNotice("Could not save the project. Please check your connection and try again.");
@@ -172,16 +195,22 @@ export default function ProjectManager() {
 
     if (!confirmed) return;
 
-    const { error } = await supabase
-      .from("projects")
-      .delete()
-      .eq("id", id);
+    try {
+      const { data, error } = await supabase
+        .from("projects")
+        .delete()
+        .eq("id", id)
+        .select("id")
+        .maybeSingle();
 
-    if (error) {
-      setNotice("Could not delete project: " + error.message);
-    } else {
-      setNotice("Project deleted successfully!");
-      await loadProjects();
+      if (error || !data) {
+        setNotice("Could not delete project. Check your access and the projects table RLS policies.");
+      } else {
+        await loadProjects();
+        setNotice("Project deleted successfully!");
+      }
+    } catch {
+      setNotice("Could not delete project. Please check your connection and try again.");
     }
   }
 
@@ -189,20 +218,26 @@ export default function ProjectManager() {
     const newStatus =
       project.status === "published" ? "draft" : "published";
 
-    const { error } = await supabase
-      .from("projects")
-      .update({ status: newStatus })
-      .eq("id", project.id);
+    try {
+      const { data, error } = await supabase
+        .from("projects")
+        .update({ status: newStatus })
+        .eq("id", project.id)
+        .select("id")
+        .maybeSingle();
 
-    if (error) {
-      setNotice("Could not update project: " + error.message);
-    } else {
-      setNotice(
-        newStatus === "published"
-          ? "Project published!"
-          : "Project moved back to drafts."
-      );
-      await loadProjects();
+      if (error || !data) {
+        setNotice("Could not update project. Check your access and the projects table RLS policies.");
+      } else {
+        await loadProjects();
+        setNotice(
+          newStatus === "published"
+            ? "Project published!"
+            : "Project moved back to drafts."
+        );
+      }
+    } catch {
+      setNotice("Could not update project. Please check your connection and try again.");
     }
   }
 
@@ -373,6 +408,10 @@ export default function ProjectManager() {
 
           {loading ? (
             <p className="text-gray-400">Loading projects...</p>
+          ) : loadError ? (
+            <div role="alert" className="rounded-xl border border-red-500/20 bg-[#130d20] p-8 text-center text-red-200">
+              Could not load projects. Check your Supabase connection and project table policies, then reload this page.
+            </div>
           ) : projects.length === 0 ? (
             <div className="rounded-xl border border-white/10 bg-[#130d20] p-8 text-center text-gray-400">
               No projects yet. Add your first project above.

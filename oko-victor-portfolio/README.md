@@ -1,3 +1,4 @@
+
 # Oko Victor Portfolio
 
 A responsive portfolio for Oko Victor, focused on honest beginner-level work in Python and Go. The site uses Next.js 16, React, Tailwind CSS, and Supabase for public projects, contact messages, profile data, and admin tools.
@@ -12,12 +13,14 @@ Admin pages are under `/admin`; they require the configured Supabase admin accou
 
 ## Current implementation status
 
-- The public page reads published projects, the public profile, and site settings from Supabase, with safe defaults when optional public data is unavailable.
-- The admin routes have server-side user checks; messages open in a keyboard-accessible detail dialog; profile, project, and settings forms validate input.
-- The settings/calculator SQL migration and a read-only RLS audit query are included in `supabase/`.
-- Python and Go calculator learning projects are in `programs/calculators/` and are seeded as honest learning projects when the migration is applied.
-- Local type-check, lint, calculator smoke checks, and a Webpack production build passed. The default Turbopack build and live Supabase policy checks remain unverified in this restricted environment.
-- The checkout has no usable Git metadata, and no production URL or hosting account has been configured.
+- The public page reads the profile, published projects, and site settings from Supabase and falls back to honest defaults if optional public data is unavailable.
+- Admin dashboard navigation, server-side email checks, profile editing, project management, settings, and the keyboard-accessible message dialog are implemented. Browser-side writes still depend on correctly configured Supabase RLS.
+- The contact form submits to the existing `messages` table and includes client validation and a honeypot. Add a production spam control before advertising the public form widely.
+- The settings/calculator migration and read-only RLS audit query are in `supabase/`. The migration has not been confirmed against the live database; Victor must run it and inspect the audit output.
+- Source is pushed to GitHub on `main`. The Next.js application is nested in `oko-victor-portfolio/`; use that as Vercel's Root Directory.
+- Latest local checks: type-check, lint, calculator smoke checks, and a Webpack production build pass. The default Turbopack build is blocked in this sandbox when its CSS worker tries to bind a local port; the Webpack build completed successfully. Production server smoke checks returned the public homepage and login page; unauthenticated admin rendering includes Next.js's redirect to `/admin/login`.
+- Live Supabase policy checks and authenticated end-to-end flows still need verification.
+- No Vercel project, production URL, or custom domain has been configured yet.
 
 ## Supabase setup
 
@@ -35,7 +38,10 @@ npm run build
 
 ## Deployment checklist
 
+- Set Vercel's Root Directory to `oko-victor-portfolio` and use the detected Next.js settings.
 - Set `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` in the host environment.
+- Optionally set `NEXT_PUBLIC_SITE_URL` to the production origin; Vercel's deployment host is used when this is omitted.
+- Run the settings/calculator migration if it has not already been applied. Confirm it completed before using the settings page.
 - Set the production site URL and allowed authentication redirect URLs in Supabase.
 - Audit and verify RLS policies using `supabase/audit-rls.sql`.
 - Test public contact submission, admin login, sign out, and every admin page after deployment.
@@ -48,7 +54,7 @@ The detailed handoff and project history follow below.
 # Oko Victor Portfolio --- Project Handoff for Codex
 
 **Last updated:** 5 December 2026\
-**Project directory:** `~/oko-victor-portfolio`\
+**Project directory in this GitHub repository:** `oko-victor-portfolio/`\
 **Local URL:** `http://localhost:3000`\
 **Admin URL:** `http://localhost:3000/admin`
 

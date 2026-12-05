@@ -81,16 +81,16 @@ export default function ProfileManager({
 
     try {
       const supabase = createClient();
-      const { error } = await supabase.from("profiles").upsert(
+      const { data, error } = await supabase.from("profiles").upsert(
         {
           id: userId,
           ...normalized,
           updated_at: new Date().toISOString(),
         },
         { onConflict: "id" }
-      );
+      ).select("id").maybeSingle();
 
-      if (error) {
+      if (error || !data) {
         setMessage("Could not save profile. Check the profile table and its RLS policies.");
         return;
       }

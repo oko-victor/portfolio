@@ -33,13 +33,15 @@ export default function MessageInbox({
     setNotice("");
 
     try {
-      const { error } = await supabase
+      const { data, error } = await supabase
         .from("messages")
         .update({ is_read: newStatus })
-        .eq("id", message.id);
+        .eq("id", message.id)
+        .select("id")
+        .maybeSingle();
 
-      if (error) {
-        setNotice("Could not update the message. Check message table RLS policies.");
+      if (error || !data) {
+        setNotice("Could not update the message. Check your access and message table RLS policies.");
         return;
       }
 
@@ -64,13 +66,15 @@ export default function MessageInbox({
     setNotice("");
 
     try {
-      const { error } = await supabase
+      const { data, error } = await supabase
         .from("messages")
         .delete()
-        .eq("id", message.id);
+        .eq("id", message.id)
+        .select("id")
+        .maybeSingle();
 
-      if (error) {
-        setNotice("Could not delete the message. Check message table RLS policies.");
+      if (error || !data) {
+        setNotice("Could not delete the message. Check your access and message table RLS policies.");
         return;
       }
 

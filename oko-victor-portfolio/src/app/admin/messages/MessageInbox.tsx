@@ -13,6 +13,19 @@ type Message = {
   created_at: string;
 };
 
+function safeMailto(email: string, subject?: string) {
+  const address = email.trim();
+  if (!/^[^\s@/?#<>]+@[a-z\d](?:[a-z\d-]*[a-z\d])?(?:\.[a-z\d](?:[a-z\d-]*[a-z\d])?)+$/i.test(address)) {
+    return null;
+  }
+
+  const encodedAddress = encodeURIComponent(address).replace("%40", "@");
+  const subjectPart = subject
+    ? `?subject=${encodeURIComponent(subject)}`
+    : "";
+  return `mailto:${encodedAddress}${subjectPart}`;
+}
+
 export default function MessageInbox({
   initialMessages,
 }: {
@@ -26,6 +39,12 @@ export default function MessageInbox({
   const closeButtonRef = useRef<HTMLButtonElement>(null);
   const returnFocusRef = useRef<HTMLElement | null>(null);
   const isDialogOpen = selected !== null;
+  const selectedEmailHref = selected
+    ? safeMailto(selected.email)
+    : null;
+  const selectedReplyHref = selected
+    ? safeMailto(selected.email, `Re: ${selected.subject || "Your message"}`)
+    : null;
 
   async function toggleRead(message: Message) {
     const newStatus = !message.is_read;
@@ -253,7 +272,12 @@ export default function MessageInbox({
 
             <div className="mt-7 space-y-3 border-b border-purple-500/20 pb-6 text-sm">
               <p><span className="text-gray-400">From: </span>{selected.name}</p>
-              <p><span className="text-gray-400">Email: </span><a className="underline" href={`mailto:${selected.email}`}>{selected.email}</a></p>
+              <p>
+                <span className="text-gray-400">Email: </span>
+                {selectedEmailHref ? (
+                  <a className="underline" href={selectedEmailHref}>{selected.email}</a>
+                ) : selected.email}
+              </p>
               <p>
                 <span className="text-gray-400">Received: </span>
                 <time dateTime={selected.created_at}>{new Date(selected.created_at).toLocaleString()}</time>
@@ -266,12 +290,18 @@ export default function MessageInbox({
             </div>
 
             <div className="flex flex-wrap gap-3 border-t border-purple-500/20 pt-6">
-              <a
-                href={`mailto:${selected.email}?subject=${encodeURIComponent(`Re: ${selected.subject || "Your message"}`)}`}
-                className="rounded-lg bg-purple-600 px-5 py-3 text-sm font-semibold hover:bg-purple-500"
-              >
-                Reply by email
-              </a>
+              {selectedReplyHref ? (
+                <a
+                  href={selectedReplyHref}
+                  className="rounded-lg bg-purple-600 px-5 py-3 text-sm font-semibold hover:bg-purple-500"
+                >
+                  Reply by email
+                </a>
+              ) : (
+                <span className="rounded-lg border border-white/10 px-5 py-3 text-sm text-gray-400">
+                  Reply unavailable: invalid email address
+                </span>
+              )}
               <button
                 type="button"
                 disabled={loading}

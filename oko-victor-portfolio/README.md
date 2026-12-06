@@ -17,14 +17,16 @@ Admin pages are under `/admin`; they require the configured Supabase admin accou
 - Admin dashboard navigation, server-side email checks, profile editing, project management, settings, and the keyboard-accessible message dialog are implemented. Browser-side writes still depend on correctly configured Supabase RLS.
 - The contact form submits to the existing `messages` table and includes client validation and a honeypot. Add a production spam control before advertising the public form widely.
 - The settings/calculator migration and read-only RLS audit query are in `supabase/`. The migration has not been confirmed against the live database; Victor must run it and inspect the audit output.
+- A separate least-privilege migration is prepared at `supabase/migrations/20261206000000_least_privilege_portfolio_access.sql`. It has not been applied remotely. It replaces policies on the four portfolio tables, removes broad API-role table/column/sequence grants, and exposes the public profile through an email-visibility-aware view.
 - Source is pushed to GitHub on `main`. The Next.js application is nested in `oko-victor-portfolio/`; use that as Vercel's Root Directory.
-- Latest local checks: type-check, lint, calculator smoke checks, and a Webpack production build pass. The default Turbopack build is blocked in this sandbox when its CSS worker tries to bind a local port; the Webpack build completed successfully. Production server smoke checks returned the public homepage and login page; unauthenticated admin rendering includes Next.js's redirect to `/admin/login`.
-- Live Supabase policy checks and authenticated end-to-end flows still need verification.
+- Latest checks: `npx tsc --noEmit` and `npm run lint` pass. `npx next build --webpack` completed and generated 15 routes. `npm run build` (Turbopack) was blocked in this restricted environment when its CSS worker tried to bind a local port. Earlier local HTTP checks returned the visitor page and login page, confirmed signed-out admin redirects and the logout route's redirect, and served `robots.txt`/`sitemap.xml`. `.env.local` returned 404. A fresh production HTTP smoke check could not start in the restricted environment because localhost access was denied.
+- Read-only checks using the public key returned zero visible profiles, published projects, settings rows, and messages. Empty results do not prove RLS is configured correctly; review `supabase/audit-rls.sql` before launch.
+- Admin login with a real account, authenticated content changes, message modal interactions, and contact submission were not exercised in this pass. The prior handoff reports a successful contact submission, but a new test submission would add a record to your inbox.
 - No Vercel project, production URL, or custom domain has been configured yet.
 
 ## Supabase setup
 
-Apply `supabase/migrations/20261205000000_portfolio_settings_and_calculators.sql` in the Supabase SQL Editor. It creates the public site settings table and its RLS policies, then adds the Python and Go calculator learning projects if they are not already listed. Review `supabase/audit-rls.sql` before public deployment to inspect RLS on all portfolio tables. The existing `profiles`, `projects`, and `messages` policies must be verified against the results; this project does not assume their security is correct.
+If `site_settings` is missing, review `supabase/migrations/20261205000000_portfolio_settings_and_calculators.sql` before running it: besides creating settings, it seeds two calculator projects. Then review `supabase/audit-rls.sql` and run `supabase/migrations/20261206000000_least_privilege_portfolio_access.sql` to normalize policies and reduce API-role privileges. These files do not change the remote database until manually executed. Review the migration's policy replacement and public email-view behavior before applying it.
 
 Never put a Supabase service-role key in this app. `.env.local` is ignored by Git. Only the public URL and publishable key belong in the browser environment.
 
@@ -270,7 +272,11 @@ checks server-side. Never rely only on hiding admin links in the UI.
 
 ------------------------------------------------------------------------
 
-## 4. Work completed
+## 4. Original handoff notes (historical)
+
+The notes in sections 4 and 5 describe the project's earlier state.
+Use the current implementation status and section 6 for what is true
+now.
 
 ### A. Public homepage
 
@@ -401,11 +407,11 @@ control.
 
 ------------------------------------------------------------------------
 
-## 5. Work proposed in the original handoff
+## 5. Original proposal details (historical)
 
-The following files were provided in instructions, but Victor has not
-yet confirmed that they were created or tested. Treat them as pending,
-not completed.
+The following describes acceptance criteria from the original handoff.
+The corresponding files have since been added; review the current code
+and use section 6 for the remaining account-side checks.
 
 ### A. Profile Management
 
@@ -463,107 +469,42 @@ routes redirect to login when signed out.
 
 ## 6. Remaining work to complete the portfolio
 
-Use this as the implementation checklist, in priority order.
+The application features are implemented. Remaining work depends on live
+Supabase and hosting configuration:
 
-### Priority 1 --- Finish and stabilize admin dashboard
+1. Confirm the four portfolio tables exist. If `site_settings` is
+   missing, review and apply
+   `supabase/migrations/20261205000000_portfolio_settings_and_calculators.sql`.
+   Besides creating settings, it seeds two calculator learning projects.
+   Do not run it just to apply security changes when the table already
+   exists.
+2. Run `supabase/audit-rls.sql` in Supabase SQL Editor and save the
+   results. Then review and run
+   `supabase/migrations/20261206000000_least_privilege_portfolio_access.sql`.
+   It replaces policies on `profiles`, `projects`, `messages`, and
+   `site_settings`, restricts anon to public reads and contact inserts,
+   removes truncate rights from the API roles, and makes profile email
+   conditional on `show_email` through `public_profile`. It changes
+   permissions and policies but does not delete table rows. Run the audit
+   again afterward and check that only anon can insert messages, anon
+   cannot select/update/delete/truncate messages, and authenticated writes
+   are still governed by the admin-email policies.
+3. Sign in to `/admin/profile` and save the profile. Add at least one
+   real project via `/admin/projects`; verify draft and published
+   visibility after RLS is confirmed.
+4. Import the GitHub repository into Vercel with Root Directory
+   `oko-victor-portfolio`. Add the Supabase URL and publishable key in
+   Vercel project settings. Never add a service-role key.
+5. Add the production URL to Supabase Auth's Site URL and allowed
+   redirect URLs, then test login, logout, contact submission, and admin
+   data flows on the deployed site.
+6. Configure a stronger production spam control for the public contact
+   form before promoting it widely. The existing client validation and
+   honeypot are basic deterrents, not rate limiting.
 
--   [ ] Inspect current source files before editing.
--   [ ] Make dashboard cards link to their correct routes.
--   [ ] Preserve or correctly implement sign out.
--   [ ] Confirm each admin page checks the authenticated admin.
--   [ ] Ensure unauthenticated users are redirected to `/admin/login`.
--   [ ] Ensure the admin cannot be bypassed by directly visiting a
-    route.
-
-### Priority 2 --- Finish Messages inbox
-
--   [ ] Add click-to-open message modal.
--   [ ] Display sender name and email, subject, date, and full message.
--   [ ] Mark read/unread.
--   [ ] Delete with confirmation.
--   [ ] Reply using `mailto:`.
--   [ ] Test with the existing `Portfolio Test` record.
--   [ ] Verify RLS prevents non-admin users from
-    reading/updating/deleting messages.
-
-### Priority 3 --- Finish Profile Management
-
--   [ ] Create/verify profile admin page and form.
--   [ ] Save profile fields in Supabase.
--   [ ] Handle missing profile row.
--   [ ] Connect homepage hero/about/contact details to saved profile.
--   [ ] Confirm changes in admin appear on public homepage after
-    save/reload.
-
-### Priority 4 --- Finish Project Management
-
--   [ ] Add at least one genuine project.
--   [ ] Use accurate project descriptions and actual technologies.
--   [ ] Add GitHub/live URLs only when valid.
--   [ ] Test draft projects are not visible publicly.
--   [ ] Test published projects appear on homepage.
--   [ ] Test edit and delete.
--   [ ] Add project validation and user-friendly error handling.
-
-Do not invent finished projects or claim features that Victor has not
-built. If he has no completed project yet, use a clearly labelled
-learning/personal project with an honest description.
-
-### Priority 5 --- Finish Website Settings
-
--   [ ] Create and secure `site_settings` table.
--   [ ] Build settings page.
--   [ ] Save and reload settings.
--   [ ] Connect relevant settings to public site.
--   [ ] Confirm email visibility preference works if offered.
-
-### Priority 6 --- Public website quality
-
--   [ ] Check responsive layout on mobile, tablet, desktop.
--   [ ] Check navigation links and section anchors.
--   [ ] Check contact form validation and success/error feedback.
--   [ ] Add loading and error states where missing.
--   [ ] Add a favicon and appropriate metadata/title/description.
--   [ ] Add Open Graph/social preview metadata.
--   [ ] Check accessibility: labels, keyboard navigation, focus states,
-    contrast, semantic headings.
--   [ ] Check that no private information or secrets appear in page
-    source.
--   [ ] Check browser console and terminal for errors.
--   [ ] Consider spam protection/rate limiting for the public contact
-    form before launch.
-
-### Priority 7 --- Final checks
-
-Run:
-
-``` bash
-cd ~/oko-victor-portfolio
-npx tsc --noEmit
-npm run lint
-npm run build
-```
-
-Resolve all errors and warnings that affect production. Test the
-production build locally if practical.
-
-### Priority 8 --- Git and deployment
-
--   [ ] Initialize Git if not already initialized.
--   [ ] Ensure `.env.local` is in `.gitignore`.
--   [ ] Check `git status` and inspect staged files before committing.
--   [ ] Push source code to Victor's GitHub repository:
-    `https://github.com/oko-victor`.
--   [ ] Deploy the Next.js app (Vercel is a suitable option).
--   [ ] Configure `NEXT_PUBLIC_SUPABASE_URL` and
-    `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` in the hosting provider's
-    environment settings.
--   [ ] Never add a Supabase service-role key to frontend environment
-    variables.
--   [ ] Configure production URL/auth redirect settings in Supabase.
--   [ ] Test live homepage, contact form, admin login, all admin routes,
-    and database policies after deployment.
--   [ ] Add a custom domain if available.
+The code does not replace verification of remote RLS and database
+grants. Do not add projects or claim work that has not actually been
+built.
 
 ------------------------------------------------------------------------
 

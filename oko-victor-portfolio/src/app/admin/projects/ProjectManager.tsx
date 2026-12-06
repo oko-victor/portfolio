@@ -41,7 +41,7 @@ export default function ProjectManager() {
     try {
       const { data, error } = await supabase
         .from("projects")
-        .select("*")
+        .select("id, title, description, tech_stack, github_url, live_url, status, created_at")
         .order("created_at", { ascending: false });
 
       if (error) {
@@ -65,7 +65,7 @@ export default function ProjectManager() {
       try {
         const { data, error } = await supabase
           .from("projects")
-          .select("*")
+          .select("id, title, description, tech_stack, github_url, live_url, status, created_at")
           .order("created_at", { ascending: false });
 
         if (cancelled) return;

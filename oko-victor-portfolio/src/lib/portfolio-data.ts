@@ -71,7 +71,7 @@ export const getPublicPortfolioData = cache(async () => {
     const supabase = await createClient();
     const [profileResult, projectsResult, settings] = await Promise.all([
       supabase
-        .from("profiles")
+        .from("public_profile")
         .select("full_name, title, bio, location, email, github_url, linkedin_url")
         .limit(1)
         .maybeSingle(),

@@ -23,18 +23,17 @@ async function AdminDashboardContent() {
     redirect("/admin/login");
   }
 
-  const { count: projectCount } = await supabase
-    .from("projects")
-    .select("*", { count: "exact", head: true });
+  const [projectsResult, messagesResult, unreadResult] = await Promise.all([
+    supabase.from("projects").select("id", { count: "exact", head: true }),
+    supabase.from("messages").select("id", { count: "exact", head: true }),
+    supabase
+      .from("messages")
+      .select("id", { count: "exact", head: true })
+      .eq("is_read", false),
+  ]);
 
-  const { count: messageCount } = await supabase
-    .from("messages")
-    .select("*", { count: "exact", head: true });
-
-  const { count: unreadCount } = await supabase
-    .from("messages")
-    .select("*", { count: "exact", head: true })
-    .eq("is_read", false);
+  const projectCount = projectsResult.count;
+  const messageCount = messagesResult.count;
 
   const cards = [
     {
@@ -48,14 +47,18 @@ async function AdminDashboardContent() {
       description: "Add, edit and publish your projects.",
       href: "/admin/projects",
       label: "Manage Projects",
-      count: `${projectCount ?? 0} projects`,
+      count: projectsResult.error
+        ? "Project count unavailable"
+        : `${projectCount ?? 0} projects`,
     },
     {
       title: "Messages",
       description: "Read and respond to messages sent by visitors.",
       href: "/admin/messages",
       label: "Open Messages",
-      count: `${unreadCount ?? 0} unread`,
+      count: unreadResult.error
+        ? "Unread count unavailable"
+        : `${unreadResult.count ?? 0} unread`,
     },
     {
       title: "Website Settings",
@@ -91,15 +94,25 @@ async function AdminDashboardContent() {
           <div className="rounded-2xl border border-purple-500/20 bg-[#151022] p-6">
             <p className="text-gray-400">Total Projects</p>
             <p className="mt-3 text-4xl font-bold text-purple-400">
-              {projectCount ?? 0}
+              {projectsResult.error ? "—" : projectCount ?? 0}
             </p>
+            {projectsResult.error && (
+              <p role="status" className="mt-2 text-sm text-amber-300">
+                Project count is unavailable. Check the projects table and its RLS policies.
+              </p>
+            )}
           </div>
 
           <div className="rounded-2xl border border-purple-500/20 bg-[#151022] p-6">
             <p className="text-gray-400">Total Messages</p>
             <p className="mt-3 text-4xl font-bold text-purple-400">
-              {messageCount ?? 0}
+              {messagesResult.error ? "—" : messageCount ?? 0}
             </p>
+            {messagesResult.error && (
+              <p role="status" className="mt-2 text-sm text-amber-300">
+                Message count is unavailable. Check the messages table and its RLS policies.
+              </p>
+            )}
           </div>
         </div>
 

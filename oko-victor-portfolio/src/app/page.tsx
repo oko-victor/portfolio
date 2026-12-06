@@ -115,14 +115,12 @@ async function HomeContent() {
 
             <p className="mb-4 text-lg text-gray-400">Hello, I&apos;m</p>
 
-            <h1 className="text-6xl font-black tracking-tight sm:text-7xl md:text-8xl lg:text-9xl">
+            <h1 className="text-5xl font-black tracking-tight sm:text-7xl md:text-8xl lg:text-9xl">
               {name}<span className="portfolio-accent">.</span>
             </h1>
 
             <h2 className="mt-7 text-2xl font-bold leading-tight text-gray-200 sm:text-3xl md:text-4xl">
               {profile.title || "Aspiring Backend Developer"}
-              <span className="portfolio-accent"> & </span>
-              Tech Innovator
             </h2>
 
             <p className="mt-8 max-w-2xl text-lg leading-9 text-gray-400">
@@ -403,7 +401,7 @@ async function HomeContent() {
       {/* FOOTER */}
       <footer className="border-t border-white/[0.07] px-6 py-9">
         <div className="mx-auto flex max-w-7xl flex-col justify-between gap-5 text-sm text-gray-500 sm:flex-row">
-          <p>© 2026 Oko Victor. All rights reserved.</p>
+          <p>© 2026 {name}. All rights reserved.</p>
           <p>Designed with purpose. Built with technology.</p>
         </div>
       </footer>

@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { createClient } from "@/lib/supabase/client";
+import { refreshPublicMetadata } from "./actions";
 
 type Settings = {
   site_title: string;
@@ -71,7 +72,12 @@ export default function SettingsManager({
       }
 
       setSettings(normalized);
-      setMessage("Website settings saved successfully.");
+      const metadataRefreshed = await refreshPublicMetadata();
+      setMessage(
+        metadataRefreshed
+          ? "Website settings saved successfully."
+          : "Settings were saved, but the public page may need a refresh."
+      );
     } catch {
       setMessage("Could not save settings. Please check your connection and try again.");
     } finally {

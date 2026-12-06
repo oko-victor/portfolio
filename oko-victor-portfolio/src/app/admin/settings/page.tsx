@@ -26,7 +26,7 @@ async function SettingsPageContent() {
 
   const { data: settings, error } = await supabase
     .from("site_settings")
-    .select("*")
+    .select("id, site_title, tagline, accent_color, show_email, updated_at")
     .eq("id", 1)
     .maybeSingle();
 

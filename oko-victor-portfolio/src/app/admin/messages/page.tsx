@@ -26,7 +26,7 @@ async function MessagesPageContent() {
 
   const { data: messages, error } = await supabase
     .from("messages")
-    .select("*")
+    .select("id, name, email, subject, message, is_read, created_at")
     .order("created_at", { ascending: false });
 
   if (error) {

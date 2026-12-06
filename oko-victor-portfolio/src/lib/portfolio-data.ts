@@ -27,6 +27,34 @@ export type PublicProject = {
   live_url: string | null;
 };
 
+const ARITHMETICA_PROJECT: PublicProject = {
+  id: "arithmetica",
+  title: "Arithmetica",
+  description:
+    "Arithmetica is a web-based calculator powered by independent Python and Go calculation engines. It features a responsive interface and communicates with cloud-hosted backend APIs.",
+  tech_stack: [
+    "Python",
+    "Go",
+    "JavaScript",
+    "HTML",
+    "CSS",
+    "REST API",
+    "Render",
+    "Vercel",
+  ],
+  github_url: "https://github.com/oko-victor/learn-",
+  live_url: "https://arithmetica-calculator.vercel.app",
+};
+
+function includeArithmetica(projects: PublicProject[]) {
+  return [
+    ...projects.filter(
+      (project) => project.title.trim().toLowerCase() !== "arithmetica",
+    ),
+    ARITHMETICA_PROJECT,
+  ];
+}
+
 export const DEFAULT_PROFILE: PublicProfile = {
   full_name: "Oko Victor",
   title: "Aspiring Backend Developer",
@@ -85,7 +113,9 @@ export const getPublicPortfolioData = cache(async () => {
 
     return {
       profile: { ...DEFAULT_PROFILE, ...(profileResult.data ?? {}) } as PublicProfile,
-      projects: (projectsResult.data ?? []) as PublicProject[],
+      projects: includeArithmetica(
+        (projectsResult.data ?? []) as PublicProject[],
+      ),
       settings,
       profileUnavailable: Boolean(profileResult.error),
       projectsUnavailable: Boolean(projectsResult.error),
@@ -93,7 +123,7 @@ export const getPublicPortfolioData = cache(async () => {
   } catch {
     return {
       profile: DEFAULT_PROFILE,
-      projects: [],
+      projects: [ARITHMETICA_PROJECT],
       settings: DEFAULT_SETTINGS,
       profileUnavailable: true,
       projectsUnavailable: true,
